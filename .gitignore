@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Build & dist
+dist/
+build/
+.next/
+out/
+
+# Logs & cache
+logs/
+*.log
+.cache/
+temp/
+tmp/
+
+# Environment
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Large files
+*.mp4
+*.zip
+*.rar
+*.iso
+*.exe
