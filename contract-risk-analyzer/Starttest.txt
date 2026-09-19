@@ -1,0 +1,44 @@
+Step 1 — start the backend
+
+Open PowerShell and run these in order:
+cd C:\Users\josha\Downloads\contract-risk-analyzer\backend
+venv\Scripts\activate
+uvicorn app:app --reload --port 8000
+You should see (venv) in your prompt before running uvicorn.
+
+Step 2 — verify everything is running
+
+Swagger UI (test API)
+http://localhost:8000/docs
+Health check
+http://localhost:8000/health
+Health check should show all modules as "status": "ok" and "inference_mode": "legal_bert"
+
+Step 3 — start the frontend (separate window)
+
+cd C:\Users\josha\Downloads\contract-risk-analyzer\frontend
+npm run dev
+
+Open a second PowerShell window for this. Frontend runs on http://localhost:5173
+
+Stopping the servers
+Press Ctrl + C in each PowerShell window to stop the backend and frontend.
+
+Important notes
+Backend must be running before the frontend. Always start backend first.
+First /analyze request is slow (30–120s on CPU) — Legal-BERT is loading. Subsequent requests are faster.
+Scanned PDFs go through OCR automatically — they take longer than digital PDFs.
+If you get an import error on startup, run pip install -r requirements.txt with venv active.
+finetune.py runs on Google Colab only — not locally. Do not run it in your venv.
+
+File locations
+backend modules
+backend\modules\
+Legal-BERT model
+backend\models\legal-bert\
+fine-tune script
+backend\finetune.py
+FastAPI entry
+backend\app.py
+frontend src
+frontend\src\

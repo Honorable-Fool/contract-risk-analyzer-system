@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pdfminer.six
+python-docx
+spacy
+transformers
+torch
+python-multipart
+numpy
+datasets
+scikit-learn

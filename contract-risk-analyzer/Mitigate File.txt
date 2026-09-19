@@ -1,0 +1,42 @@
+Hello Claude bellow this is all the data that you need to continue my project since i ran out of tokens in the other account
+
+backend dependencies
+mkdir contract-risk-analyzer
+cd contract-risk-analyzer
+mkdir backend
+mkdir backend\modules
+mkdir backend\models\legal-bert
+mkdir frontend
+
+cd backend
+python -m venv venv
+venv\Scripts\activate
+
+pip install fastapi uvicorn pdfminer.six python-docx spacy transformers torch python-multipart
+
+python -m spacy download en_core_web_sm
+
+
+Front end dependencies
+
+cd ..\frontend
+npm create vite@latest . -- --template react
+npm install
+npm install axios
+
+fastapi
+uvicorn
+pdfminer.six
+python-docx
+spacy
+transformers
+torch
+python-multipart
+numpy
+
+
+
+
+
+
+
