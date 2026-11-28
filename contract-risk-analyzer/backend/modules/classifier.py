@@ -15,6 +15,9 @@ Improvements over v1:
 import os
 import logging
 import numpy as np
+from dotenv import load_dotenv
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
+from modules.rules import apply_rules
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -314,9 +317,9 @@ def classify_all(clauses: list, batch_size: int = BATCH_SIZE) -> list:
         # Heuristic fallback — clause by clause (fast enough without model)
         all_preds = [_heuristic_classify(t) for t in texts]
 
-    # Merge clause metadata with classification results
+        # Merge clause metadata with classification results
     for clause, pred in zip(clauses, all_preds):
-        results.append({**clause, **pred})
+        results.append(apply_rules({**clause, **pred}))
 
     return results
 

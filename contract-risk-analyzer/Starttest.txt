@@ -1,44 +1,79 @@
-Step 1 — start the backend
+# Step 1 — Start the Backend
 
-Open PowerShell and run these in order:
-cd C:\Users\josha\Downloads\contract-risk-analyzer\backend
+Open PowerShell and run these commands in order:
+
+```powershell
+cd C:\Users\josha\Downloads\CRA\contract-risk-analyzer\backend
 venv\Scripts\activate
 uvicorn app:app --reload --port 8000
-You should see (venv) in your prompt before running uvicorn.
+```
 
-Step 2 — verify everything is running
+Make sure `(venv)` appears in your PowerShell prompt before running `uvicorn`.
 
-Swagger UI (test API)
-http://localhost:8000/docs
-Health check
-http://localhost:8000/health
-Health check should show all modules as "status": "ok" and "inference_mode": "legal_bert"
+# Step 2 — Verify Everything Is Running
 
-Step 3 — start the frontend (separate window)
+Open these URLs in your browser:
 
-cd C:\Users\josha\Downloads\contract-risk-analyzer\frontend
+- **Swagger UI (API testing):** http://localhost:8000/docs
+- **Health Check:** http://localhost:8000/health
+
+The health check should show all modules with `"status": "ok"` and `"inference_mode": "legal_bert"`.
+
+# Step 3 — Start the Frontend
+
+Open a **separate PowerShell window** and run:
+
+```powershell
+cd C:\Users\josha\Downloads\CRA\contract-risk-analyzer\frontend
 npm run dev
+```
 
-Open a second PowerShell window for this. Frontend runs on http://localhost:5173
+Once the frontend starts, open:
 
-Stopping the servers
-Press Ctrl + C in each PowerShell window to stop the backend and frontend.
+http://localhost:5173
 
-Important notes
-Backend must be running before the frontend. Always start backend first.
-First /analyze request is slow (30–120s on CPU) — Legal-BERT is loading. Subsequent requests are faster.
-Scanned PDFs go through OCR automatically — they take longer than digital PDFs.
-If you get an import error on startup, run pip install -r requirements.txt with venv active.
-finetune.py runs on Google Colab only — not locally. Do not run it in your venv.
+# Stopping the Servers
 
-File locations
-backend modules
-backend\modules\
-Legal-BERT model
-backend\models\legal-bert\
-fine-tune script
-backend\finetune.py
-FastAPI entry
-backend\app.py
-frontend src
-frontend\src\
+Press `Ctrl + C` in each PowerShell window to stop the backend and frontend servers.
+
+
+  
+CLOUDFLARE
+cd C:\Users\josha\Downloads\CRA\contract-risk-analyzer\backend
+.\venv\Scripts\Activate.ps1
+$env:ALLOWED_ORIGIN_REGEX = 'https://[a-z0-9-]+\.trycloudflare\.com' ik ,k   
+& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://localhost:5173
+
+& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://localhost:5173
+
+# Important Notes
+
+- **Start the backend before the frontend.** The backend must be running for the frontend to communicate with the API.
+- **First `/analyze` request:** It may take 30–120 seconds on the CPU while Legal-BERT loads. Subsequent requests should be faster.
+- **Scanned PDFs:** These are processed through OCR automatically and may take longer than digital PDFs.
+- **Import errors:** If the backend fails to start because of missing dependencies, activate the virtual environment and run:
+
+  ```powershell
+  pip install -r requirements.txt
+  ```
+
+- **Fine-tuning:** Run `finetune.py` in Google Colab only, not in your local virtual environment.
+
+# File Locations
+
+All paths below are relative to the project root:
+
+| Component | Path |
+|---|---|
+| Backend modules | `backend\modules\` |
+| Legal-BERT model | `backend\models\legal-bert\` |
+| Fine-tuning script | `backend\finetune.py` |
+| FastAPI entry point | `backend\app.py` |
+| Frontend source | `frontend\src\` |
+
+**Project root:**
+
+```text
+C:\Users\josha\Downloads\CRA\contract-risk-analyzer
+```
+

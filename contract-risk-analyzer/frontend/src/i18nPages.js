@@ -1,0 +1,111 @@
+// i18nPages.js — Tagalog text for the header, dashboard, contract page and profile (draft: needs native review)
+
+export const PAGES_EN = {
+  "nav.dashboard": "Dashboard",
+  "nav.logout": "Log out",
+
+  "dash.title": "Upload a Contract to Analyze",
+  "dash.desc":
+    "Detects penalty provisions, auto-renewal traps, liability waivers, arbitration clauses and " +
+    "unilateral amendments, and explains each one in plain language. Your files are stored " +
+    "encrypted and are visible only to you.",
+  "dash.yours": "Your contracts",
+  "dash.empty": "No contracts yet. Upload your first one above.",
+  "dash.failed": "Analysis failed",
+  "dash.notFinished": "Not finished — open it to re-run the analysis.",
+  "dash.noAnalysis": "No analysis",
+  "dash.flaggedCount": "{a}/{b} flagged",
+  "dash.open": "Open",
+  "dash.download": "Download",
+  "dash.delete": "Delete",
+  "dash.confirmDelete": 'Delete "{name}" and its analysis? This cannot be undone.',
+  "dash.errLoad": "Could not load your contracts.",
+  "dash.errDownload": "Could not download the file.",
+  "dash.errAnalyze": "Analysis failed.",
+  "dash.errDelete": "Could not delete the contract.",
+
+  "cp.notFound": "Contract not found.",
+  "cp.back": "← Back to dashboard",
+  "cp.dashboard": "← Dashboard",
+  "cp.download": "Download original",
+  "cp.reanalyze": "Re-analyze",
+  "cp.reanalyzing": "Re-analyzing…",
+  "cp.delete": "Delete",
+  "cp.failed": "The analysis failed.",
+  "cp.failedWith": "The analysis failed: {msg}",
+  "cp.noAnalysis": "This contract has no analysis yet.",
+  "cp.run": "Run analysis",
+  "cp.analyzing": "Analyzing…",
+  "cp.loading": "Loading",
+  "cp.errReanalyze": "Re-analysis failed.",
+
+  "prof.title": "Your profile",
+  "prof.account": "Account",
+  "prof.joined": "Joined {date}",
+  "prof.saveName": "Save name",
+  "prof.nameUpdated": "Name updated.",
+  "prof.changePw": "Change password",
+  "prof.currentPw": "Current password",
+  "prof.newPw": "New password",
+  "prof.pwChanged": "Password changed. Your other devices were logged out.",
+  "prof.deleteAccount": "Delete account",
+  "prof.deleteWarn":
+    "Permanently deletes your account, every contract you uploaded, all analyses and the stored files. This cannot be undone.",
+  "prof.typeDelete": "Type DELETE to confirm",
+  "prof.deleteBtn": "Delete my account",
+};
+
+export const PAGES_TL = {
+  "nav.dashboard": "Mga Kontrata",
+  "nav.logout": "Mag-log out",
+
+  "dash.title": "Mag-upload ng Kontrata para Suriin",
+  "dash.desc":
+    "Hinahanap nito ang mga clause tungkol sa multa, awtomatikong pag-renew, pagtanggi sa pananagutan, " +
+    "arbitration, at pagbabago ng termino na isang panig lang ang may karapatan, at ipinapaliwanag ang " +
+    "bawat isa sa simpleng salita. Naka-encrypt ang mga file mo at ikaw lang ang makakakita.",
+  "dash.yours": "Mga kontrata mo",
+  "dash.empty": "Wala ka pang kontrata. I-upload ang una mo sa itaas.",
+  "dash.failed": "Hindi natuloy ang pagsusuri",
+  "dash.notFinished": "Hindi pa tapos. Buksan ito para ulitin ang pagsusuri.",
+  "dash.noAnalysis": "Wala pang pagsusuri",
+  "dash.flaggedCount": "{a}/{b} na-flag",
+  "dash.open": "Buksan",
+  "dash.download": "I-download",
+  "dash.delete": "Burahin",
+  "dash.confirmDelete": 'Burahin ang "{name}" at ang pagsusuri nito? Hindi na ito maibabalik.',
+  "dash.errLoad": "Hindi ma-load ang mga kontrata mo.",
+  "dash.errDownload": "Hindi ma-download ang file.",
+  "dash.errAnalyze": "Hindi natuloy ang pagsusuri.",
+  "dash.errDelete": "Hindi mabura ang kontrata.",
+
+  "cp.notFound": "Hindi nahanap ang kontrata.",
+  "cp.back": "← Bumalik sa Mga Kontrata",
+  "cp.dashboard": "← Mga Kontrata",
+  "cp.download": "I-download ang orihinal",
+  "cp.reanalyze": "Suriing muli",
+  "cp.reanalyzing": "Sinusuri muli…",
+  "cp.delete": "Burahin",
+  "cp.failed": "Hindi natuloy ang pagsusuri.",
+  "cp.failedWith": "Hindi natuloy ang pagsusuri: {msg}",
+  "cp.noAnalysis": "Wala pang pagsusuri ang kontratang ito.",
+  "cp.run": "Simulan ang pagsusuri",
+  "cp.analyzing": "Sinusuri…",
+  "cp.loading": "Naglo-load",
+  "cp.errReanalyze": "Hindi natuloy ang muling pagsusuri.",
+
+  "prof.title": "Iyong profile",
+  "prof.account": "Account",
+  "prof.joined": "Sumali noong {date}",
+  "prof.saveName": "I-save ang pangalan",
+  "prof.nameUpdated": "Napalitan na ang pangalan.",
+  "prof.changePw": "Palitan ang password",
+  "prof.currentPw": "Kasalukuyang password",
+  "prof.newPw": "Bagong password",
+  "prof.pwChanged": "Napalitan na ang password. Na-log out ang iba mo pang device.",
+  "prof.deleteAccount": "Burahin ang account",
+  "prof.deleteWarn":
+    "Permanenteng buburahin nito ang account mo, lahat ng kontratang na-upload mo, lahat ng pagsusuri at ang mga naka-save na file. Hindi na ito maibabalik.",
+  "prof.typeDelete": "I-type ang DELETE para kumpirmahin",
+  "prof.deleteBtn": "Burahin ang account ko",
+};

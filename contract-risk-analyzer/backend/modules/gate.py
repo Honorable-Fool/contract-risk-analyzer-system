@@ -148,24 +148,48 @@ _CONTRACT_TYPE_KEYWORDS = {
 
 def _detect_contract_type(full_text: str) -> str:
     """
-    Scans the full contract text for keyword signals to identify the contract type.
-    Priority order:
-        ofw > health_philhealth > health_sss > health_pagibig > health_hmo
-        > employment > lease > service > default
+    Identify the contract type from keyword evidence.
 
-    Health contract types are checked before employment/lease/service because
-    many health contracts also contain employment-related terms (e.g. group
-    health insurance tied to employment) and we want the more specific match.
-
-    Returns a string key matching REFERRAL_MAP.
+    Rules:
+      1. OFW only if a STRONG OFW term appears (poea, ofw, manning agency...).
+         Generic words like "principal" or "overseas" are not enough.
+      2. Government programs (PhilHealth, SSS, Pag-IBIG) win if their own
+         terms appear.
+      3. Everything else is scored by how many different keywords match
+         (whole words only), and a type needs a minimum number of hits.
+         The type with the most hits wins; ties go to the earlier type.
     """
-    text_lower = full_text.lower()
-    # OFW checked first — most specific and highest-risk user group
-    for contract_type, keywords in _CONTRACT_TYPE_KEYWORDS.items():
-        if any(kw in text_lower for kw in keywords):
-            return contract_type
-    return "default"
+    import re
 
+    text_lower = full_text.lower()
+
+    def _hits(keywords):
+        count = 0
+        for kw in keywords:
+            if re.search(r"\b" + re.escape(kw) + r"s?\b", text_lower):
+                count += 1
+        return count
+
+    # 1. OFW: strong terms only
+    ofw_strong = ["poea", "ofw", "manning agency", "overseas filipino"]
+    if _hits(ofw_strong) >= 1:
+        return "ofw"
+
+    # 2. Government programs: their own names are specific enough
+    for gov_type in ("health_philhealth", "health_sss", "health_pagibig"):
+        if _hits(_CONTRACT_TYPE_KEYWORDS.get(gov_type, [])) >= 1:
+            return gov_type
+
+    # 3. Scored types, each with a minimum number of different keyword hits
+    min_hits = {"health_hmo": 3, "employment": 2, "lease": 2, "service": 2}
+    best_type, best_hits = "default", 0
+    for contract_type, minimum in min_hits.items():
+        keywords = _CONTRACT_TYPE_KEYWORDS.get(contract_type, [])
+        n = _hits(keywords)
+        if n >= minimum and n > best_hits:
+            best_type, best_hits = contract_type, n
+
+    return best_type
 
 # ---------------------------------------------------------------------------
 # Escalation Result Builders

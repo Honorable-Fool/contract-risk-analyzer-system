@@ -37,6 +37,14 @@ numpy
 
 
 
+cd C:\Users\josha\Downloads\CRA\contract-risk-analyzer\backend
+.\venv\Scripts\Activate.ps1
+$env:ALLOWED_ORIGIN_REGEX = 'https://[a-z0-9-]+\.trycloudflare\.com'
+echo $env:ALLOWED_ORIGIN_REGEX
+uvicorn app:app --reload
+
+cd C:\Users\josha\Downloads\CRA\contract-risk-analyzer\frontend
+npm run dev
 
 
-
+python -m pytest tests -v

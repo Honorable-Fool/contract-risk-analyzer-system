@@ -1,11 +1,28 @@
+# Web API
 fastapi
 uvicorn
+python-multipart>=0.0.9
+
+# Document parsing
 pdfminer.six
 python-docx
+pytesseract
+pdf2image
+pillow
+
+# NLP / ML inference
 spacy
 transformers
 torch
-python-multipart
 numpy
-datasets
-scikit-learn
+
+# Auth + database + storage
+sqlalchemy>=2.0
+argon2-cffi>=23.1
+cryptography>=42
+pydantic[email]>=2.5
+python-dotenv>=1.0
+
+# Tests only
+pytest>=8
+httpx>=0.27

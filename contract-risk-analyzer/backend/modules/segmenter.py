@@ -50,9 +50,21 @@ NUMBERED_HEADING_PATTERNS = [
     re.compile(r"^\s*Section\s+\d+", re.IGNORECASE),  # Section 1
     re.compile(r"^\s*ARTICLE\s+[IVXLCDM]+\b"),        # ARTICLE I
     re.compile(r"^\s*Clause\s+\d+", re.IGNORECASE),   # Clause 1
+    re.compile(r"^\s*[IVXivxl1|]{1,7}\.\s+(?:[A-Z]{3,}|[A-Z]{2,}\s+[A-Z]{3,})"),
     re.compile(r"^\s*\([a-z]{1,4}\)\s"),              # (a) / (iv)
     re.compile(r"^\s*\(\d+\)\s"),                     # (1)
 ]
+
+SUBITEM_PATTERN = re.compile(r"^\s*(?:\([a-z]{1,4}\)|\(\d+\))\s")   # (a) (iv) (1)
+
+
+def _clean_heading(line: str) -> str:
+    """Short heading text: strips markers, cuts before the body sentence starts."""
+    text = PAGE_MARKER_PATTERN.sub(" ", line)
+    text = DOCX_HEADING_PATTERN.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    m = re.match(r"^(.*?)(?=\s+[A-Z]?[a-z]{2,}|$)", text)
+    return ((m.group(1) if m else text) or text)[:80]
 
 DOCX_HEADING_PATTERN = re.compile(r"^\[HEADING:(\d+)\]")
 PAGE_MARKER_PATTERN  = re.compile(r"\[PAGE:(\d+)\]")
@@ -128,10 +140,23 @@ def _is_allcaps_heading(line: str) -> bool:
     if len(words) < 2:
         return False
 
+    # Needs enough letters to be a real heading ("5 AAP" is OCR noise)
+    if sum(c.isalpha() for c in stripped) < 8:
+        return False
+
     # Must not be a blacklisted preamble phrase
     for phrase in ALLCAPS_PREAMBLE_BLACKLIST:
         if stripped == phrase or stripped.startswith(phrase):
             return False
+
+    # Amounts written in words are not headings
+    # e.g. "FOUR THOUSAND SIX HUNDRED FORTY-NINE PESOS AND THIRTY-FOUR"
+    if re.search(r"\b(?:PESOS?|CENTAVOS?|DOLLARS?|CENTS?|THOUSAND|HUNDRED|MILLION)\b", stripped):
+        return False
+
+    # A line that ends with a hyphen continues on the next line
+    if stripped.endswith("-"):
+        return False
 
     return True
 
@@ -190,24 +215,15 @@ def normalize_for_bert(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 def _split_by_rules(full_text: str) -> list:
-    """
-    Split full contract text into raw segments using rule-based boundary detection.
-    Priority order: DOCX heading > numbered heading > all-caps heading > double linebreak.
-
-    Returns list of dicts:
-        text              : raw segment text
-        boundary_type     : what triggered the boundary
-        boundary_confidence: "high" | "medium" | "low"
-        page_number       : int or None
-    """
     lines = full_text.splitlines(keepends=True)
     segments = []
     current_lines = []
     current_boundary = "start"
     current_page = None
+    current_parent = None    # heading that applies to the segment being built
+    last_heading = None      # most recent real heading (not a sub-item)
 
     def flush():
-        nonlocal current_page
         raw = "".join(current_lines).strip()
         if raw:
             page = _extract_page_number(raw) or current_page
@@ -216,47 +232,147 @@ def _split_by_rules(full_text: str) -> list:
                 "boundary_type": current_boundary,
                 "boundary_confidence": BOUNDARY_CONFIDENCE.get(current_boundary, "low"),
                 "page_number": page,
+                "parent_heading": current_parent,
             })
 
     i = 0
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
+        match_line = PAGE_MARKER_PATTERN.sub("", stripped, count=1).strip()
 
-        # Track page markers as we scan
         page_in_line = _extract_page_number(stripped)
         if page_in_line is not None:
             current_page = page_in_line
 
-        # Rule 1: DOCX [HEADING:N] marker
         is_dh, _ = _is_docx_heading(stripped)
         if is_dh:
             flush()
+            last_heading = _clean_heading(stripped)
+            current_parent = None
             current_lines = [line]
             current_boundary = "docx_heading"
             i += 1
             continue
 
-        # Rule 2: Numbered heading
-        if _is_numbered_heading(stripped):
+        if _is_numbered_heading(match_line):
             flush()
+            if SUBITEM_PATTERN.match(match_line):
+                current_parent = last_heading          # sub-item keeps its parent
+            else:
+                last_heading = _clean_heading(stripped)
+                current_parent = None
             current_lines = [line]
             current_boundary = "numbered_heading"
             i += 1
             continue
 
-        # Rule 3: All-caps short phrase
-        if _is_allcaps_heading(stripped):
+        if _is_allcaps_heading(match_line):
             flush()
+            last_heading = _clean_heading(stripped)
+            current_parent = None
             current_lines = [line]
             current_boundary = "allcaps_heading"
             i += 1
             continue
 
-        # Rule 4: Double line break
         if stripped == "" and i + 1 < len(lines) and lines[i + 1].strip() == "":
             flush()
             current_lines = []
+            current_parent = last_heading
+            current_boundary = "double_linebreak"
+            while i < len(lines) and lines[i].strip() == "":
+                i += 1
+            continue
+
+        current_lines.append(line)
+        i += 1
+
+    flush()
+    return [s for s in segments if s["text"]]
+
+
+_PAGE_START = re.compile(r"^\s*\[PAGE:\d+\]")
+_ENDS_SENTENCE = re.compile(r"[.;:][\s\"'\u201d\u2019)\]]*$")
+
+
+def _stitch_page_breaks(segments: list) -> list:
+    """
+    Rejoin a sentence that runs across a page break (or is cut by OCR junk at the
+    bottom of a page): if a non-heading segment starts with a page marker and the
+    segment before it does not end like a finished sentence, merge them.
+    """
+    heading_types = ("docx_heading", "numbered_heading", "allcaps_heading")
+    stitched = []
+    for seg in segments:
+        if (
+            stitched
+            and seg["boundary_type"] not in heading_types
+            and _PAGE_START.match(seg["text"])
+            and not _ENDS_SENTENCE.search(stitched[-1]["text"].rstrip())
+        ):
+            stitched[-1]["text"] = stitched[-1]["text"].rstrip() + " " + seg["text"]
+            continue
+        stitched.append(seg)
+    return stitched
+
+    def flush():
+        raw = "".join(current_lines).strip()
+        if raw:
+            page = _extract_page_number(raw) or current_page
+            segments.append({
+                "text": raw,
+                "boundary_type": current_boundary,
+                "boundary_confidence": BOUNDARY_CONFIDENCE.get(current_boundary, "low"),
+                "page_number": page,
+                "parent_heading": current_parent,
+            })
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        match_line = PAGE_MARKER_PATTERN.sub("", stripped, count=1).strip()
+
+        page_in_line = _extract_page_number(stripped)
+        if page_in_line is not None:
+            current_page = page_in_line
+
+        is_dh, _ = _is_docx_heading(stripped)
+        if is_dh:
+            flush()
+            last_heading = _clean_heading(stripped)
+            current_parent = None
+            current_lines = [line]
+            current_boundary = "docx_heading"
+            i += 1
+            continue
+
+        if _is_numbered_heading(match_line):
+            flush()
+            if SUBITEM_PATTERN.match(match_line):
+                current_parent = last_heading          # sub-item keeps its parent
+            else:
+                last_heading = _clean_heading(stripped)
+                current_parent = None
+            current_lines = [line]
+            current_boundary = "numbered_heading"
+            i += 1
+            continue
+
+        if _is_allcaps_heading(match_line):
+            flush()
+            last_heading = _clean_heading(stripped)
+            current_parent = None
+            current_lines = [line]
+            current_boundary = "allcaps_heading"
+            i += 1
+            continue
+
+        if stripped == "" and i + 1 < len(lines) and lines[i + 1].strip() == "":
+            flush()
+            current_lines = []
+            current_parent = last_heading
             current_boundary = "double_linebreak"
             while i < len(lines) and lines[i].strip() == "":
                 i += 1
@@ -329,6 +445,7 @@ def _refine_with_spacy(segments: list) -> list:
                     seg["boundary_type"] if prev == 0 else "legal_conjunction", "medium"
                 ),
                 "page_number": seg["page_number"],
+                "parent_heading": seg.get("parent_heading"),
             })
             prev = pos
 
@@ -342,6 +459,7 @@ def _refine_with_spacy(segments: list) -> list:
                     "legal_conjunction" if sub_segments else seg["boundary_type"], "medium"
                 ),
                 "page_number": seg["page_number"],
+                "parent_heading": seg.get("parent_heading"),
             })
 
         refined.extend(sub_segments if len(sub_segments) > 1 else [seg])
@@ -442,6 +560,7 @@ def segment_contract(parsed: dict) -> list:
 
     # Step 1: Rule-based splitting
     raw_segments = _split_by_rules(full_text)
+    raw_segments = _stitch_page_breaks(raw_segments)
 
     # Step 2: Refine long segments with spaCy + legal conjunctions
     refined_segments = _refine_with_spacy(raw_segments)
@@ -453,10 +572,13 @@ def segment_contract(parsed: dict) -> list:
     clauses = []
     for idx, seg in enumerate(merged_segments, start=1):
         raw_text = seg["text"]
+        parent = seg.get("parent_heading")
+        model_text = f"{parent}: {raw_text}" if parent else raw_text
         clauses.append({
             "clause_id":           f"clause_{idx:03d}",
             "clause_text":         raw_text,
-            "normalized_text":     normalize_for_bert(raw_text),
+            "normalized_text":     normalize_for_bert(model_text),
+            "parent_heading":      parent,
             "word_count":          len(raw_text.split()),
             "char_start":          -1,
             "char_end":            -1,

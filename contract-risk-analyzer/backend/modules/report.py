@@ -173,18 +173,27 @@ def _collect_classifier_sources(explained_clauses: list) -> dict:
 
 def _build_not_flagged_summary(not_flagged: list) -> dict:
     """
-    Instead of returning the full text of every clean clause (which is wasteful
-    for large contracts), return a lightweight summary.
+    Count, IDs, and a short plain-language entry per clean clause.
 
-    The frontend only needs to know how many clauses were clean and optionally
-    their IDs if the user wants to browse them. Full clause text is not needed
-    in the default report response.
-
-    Returns a dict with count and a list of clause_ids only.
+    The old fields (count, clause_ids) stay, so the current frontend keeps working.
+    The new "clauses" list lets the frontend show an explanation for every clause
+    that was not flagged.
     """
     return {
         "count":      len(not_flagged),
         "clause_ids": [c.get("clause_id") for c in not_flagged],
+        "clauses": [
+            {
+                "clause_id":     c.get("clause_id"),
+                "clause_title":  c.get("clause_title"),
+                "page_number":   c.get("page_number"),
+                "plain_summary": c.get("plain_summary"),
+                "no_risk_note":  c.get("no_risk_note"),
+                "verifier_note": c.get("verifier_note"),
+                "clause_text":   c.get("clause_text"),
+            }
+            for c in not_flagged
+        ],
     }
 
 

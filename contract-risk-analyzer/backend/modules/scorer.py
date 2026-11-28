@@ -31,6 +31,10 @@ CATEGORY_BASE_WEIGHTS = {
     "UNILATERAL_AMENDMENT": 1.5,   # one-sided power imbalance
     "AUTO_RENEWAL":         1.2,   # financial trap but more recoverable
     "NO_RISK":              0.0,
+    "DEFAULT_REMEDIES":     1.7,
+    "INTEREST_CHARGES":     1.5,
+    "INDEMNIFICATION":      1.6,
+    "NON_REFUNDABLE":       1.3,
 }
 
 # ---------------------------------------------------------------------------
@@ -207,31 +211,32 @@ def _get_cri_band(cri: float) -> dict:
 # Public API
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# CRI whole-contract settings
+# CRI = severity_component * (BREADTH_FLOOR + (1 - BREADTH_FLOOR) * breadth)
+#   severity_component : 0-100, how severe the flagged clauses are on average
+#   breadth            : 0-1, flagged_ratio / CRI_BREADTH_FULL_AT (capped at 1)
+# ---------------------------------------------------------------------------
+
+CRI_BREADTH_FULL_AT = 0.30   # 30% of clauses flagged = full breadth
+CRI_BREADTH_FLOOR   = 0.40   # a contract with very few flags still keeps 40% of its severity
+
+
 def score_clauses(classified: list) -> dict:
     """
     Accepts the output of classifier.classify_all().
 
-    CRI Formula (corrected):
-        raw_score = sum of (severity_numeric * category_weight *
-                            confidence_weight * compound_multiplier *
-                            position_weight) for each flagged clause
-        max_possible = len(flagged_clauses) * 3 * 2.0 * 1.0 * 1.15
-        base_cri = (raw_score / max_possible) * 100
-        density_penalty = DENSITY_PENALTY_BONUS if flagged_ratio > threshold
-        cri = min(100, base_cri + density_penalty)
+    CRI Formula (whole-contract version):
+        weighted      = severity_numeric * category_weight * confidence_weight
+                        * compound_multiplier * position_weight   (per flagged clause)
+        severity_cmp  = (sum of weighted / (flagged_count * 3 * 2.0 * 1.15)) * 100
+        breadth       = min(1, flagged_ratio / CRI_BREADTH_FULL_AT)
+        cri           = severity_cmp * (CRI_BREADTH_FLOOR + (1 - CRI_BREADTH_FLOOR) * breadth)
 
     Returns:
-        scored_clauses        : list of clause dicts with severity fields
-        cri_score             : float 0–100
-        cri_band              : str
-        cri_interpretation    : str
-        severity_distribution : {HIGH: N, MEDIUM: N, LOW: N}
-        category_summary      : {CATEGORY: count}
-        flagged_count         : int
-        total_clauses         : int
-        flagged_ratio         : float (0.0–1.0)
-        density_warning       : bool
-        cluster_warnings      : list of cluster dicts
+        scored_clauses, cri_score, cri_band, cri_interpretation,
+        severity_distribution, category_summary, flagged_count, total_clauses,
+        flagged_ratio, density_warning, cluster_warnings, cri_breakdown
     """
     if not classified:
         return {
@@ -246,6 +251,7 @@ def score_clauses(classified: list) -> dict:
             "flagged_ratio":         0.0,
             "density_warning":       False,
             "cluster_warnings":      [],
+            "cri_breakdown":         {"severity_component": 0.0, "breadth": 0.0, "breadth_factor": 0.0},
         }
 
     total_clauses = len(classified)
@@ -271,6 +277,9 @@ def score_clauses(classified: list) -> dict:
 
         # --- Compute weighted risk score ---
         severity_label, severity_num = _get_severity(category, confidence, active_labels)
+        if clause.get("rule_severity") in ("HIGH", "MEDIUM", "LOW"):
+            severity_label = clause["rule_severity"]
+            severity_num   = SEVERITY_NUMERIC[severity_label]
         cat_weight      = CATEGORY_BASE_WEIGHTS.get(category, 1.0)
         conf_w          = _confidence_weight(confidence)
         compound_mult   = _get_compound_multiplier(active_labels)
@@ -294,21 +303,25 @@ def score_clauses(classified: list) -> dict:
             "weighted_risk_score": round(weighted, 4),
         })
 
-    # --- CRI Calculation ---
+    # --- CRI Calculation (whole contract) ---
     flagged_clauses = [c for c in scored if c["severity"] != "NOT_FLAGGED"]
     flagged_count   = len(flagged_clauses)
     flagged_ratio   = round(flagged_count / total_clauses, 4) if total_clauses > 0 else 0.0
 
+    # Severity: how bad are the flagged clauses (0-100)
     if max_possible > 0:
-        base_cri = (raw_score / max_possible) * 100
+        severity_component = (raw_score / max_possible) * 100
     else:
-        base_cri = 0.0
+        severity_component = 0.0
 
-    # Density penalty — contracts where >30% of clauses are flagged are abnormal
+    # Breadth: how much of the whole contract is flagged (0-1)
+    breadth        = min(1.0, flagged_ratio / CRI_BREADTH_FULL_AT)
+    breadth_factor = CRI_BREADTH_FLOOR + (1.0 - CRI_BREADTH_FLOOR) * breadth
+
+    cri = round(min(100.0, severity_component * breadth_factor), 1)
+
+    # density_warning is still reported (frontend/thesis), but no longer adds points
     density_warning = flagged_ratio > DENSITY_PENALTY_THRESHOLD
-    density_penalty = DENSITY_PENALTY_BONUS if density_warning else 0.0
-
-    cri = round(min(100.0, base_cri + density_penalty), 1)
 
     # --- Cluster detection ---
     cluster_warnings = _detect_clusters(scored)
@@ -324,6 +337,7 @@ def score_clauses(classified: list) -> dict:
 
     logger.info(
         f"Scoring complete — CRI: {cri} ({cri_info['band']}) | "
+        f"severity: {severity_component:.1f} x breadth factor: {breadth_factor:.2f} | "
         f"Flagged: {flagged_count}/{total_clauses} ({flagged_ratio*100:.1f}%) | "
         f"HIGH: {severity_distribution['HIGH']} | "
         f"MEDIUM: {severity_distribution['MEDIUM']} | "
@@ -344,4 +358,9 @@ def score_clauses(classified: list) -> dict:
         "flagged_ratio":         flagged_ratio,
         "density_warning":       density_warning,
         "cluster_warnings":      cluster_warnings,
+        "cri_breakdown": {
+            "severity_component": round(severity_component, 1),
+            "breadth":            round(breadth, 3),
+            "breadth_factor":     round(breadth_factor, 3),
+        },
     }

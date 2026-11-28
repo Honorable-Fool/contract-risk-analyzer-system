@@ -32,3 +32,31 @@ Thumbs.db
 *.rar
 *.iso
 *.exe
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Local databases and uploaded/private data
+*.db
+*.sqlite
+*.sqlite3
+contract-risk-analyzer/backend/storage/
+contract-risk-analyzer/backend/labeling/
+
+# Local environments and generated files
+**/venv/
+**/node_modules/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.log
+*.zip
+
+# Old copies and backups
+*_before_*
+*_backup*
+*.bak

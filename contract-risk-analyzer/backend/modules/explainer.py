@@ -16,7 +16,8 @@ Improvements over v1:
 
 import re
 import logging
-
+from modules.plainlang import describe_clause, NO_RISK_NOTE
+from modules.tagalog import attach_tagalog
 logger = logging.getLogger(__name__)
 
 
@@ -501,6 +502,18 @@ def _build_context_note(category: str, signals: dict) -> str:
     return " ".join(parts)
 
 
+# Structural markers added by parser.py. They help the segmenter but must never
+# be shown to the user.
+_DISPLAY_MARKER = re.compile(r"\[(?:PAGE|HEADING):\d+\]\s*")
+
+
+def _clean_display_text(text: str) -> str:
+    """Remove [PAGE:N] / [HEADING:N] markers and tidy spacing, for display only."""
+    if not text:
+        return text
+    text = _DISPLAY_MARKER.sub(" ", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
 # ---------------------------------------------------------------------------
 # Jargon annotation
 # Instead of destroying jargon by replacing it with "[legal term]",
@@ -594,33 +607,27 @@ def generate_explanation(clause: dict) -> dict:
 
     Accepts a clause dict from scorer.score_clauses()["scored_clauses"].
 
-    Returns the clause dict enriched with:
-        plain_category_label  (str)  human-readable category name
-        severity_badge        (str)  e.g. "High Risk"
-        display_color         (str)  hex color for UI
-        plain_summary         (str)  one-sentence summary of the clause type
-        risk_explanation      (str)  severity-specific explanation
-        context_note          (str)  personalised note based on signals in clause text
-        annotated_clause_text (str)  clause text with jargon annotated inline
-        compound_risk_note    (str)  explanation of combined risk if multi-label
-        negotiation_tip       (str)  what the user can ask for when negotiating
-        what_to_look_for      (list) specific phrases to find in the clause text
-        recommended_action    (str)  short direct instruction
-        context_signals       (dict) raw extracted signals (amounts, dates, etc.)
+    Flagged clauses get the full explanation. Clauses found by the rule layer
+    (rules.py) carry a "rule_text" dict, and for those the summary, explanation and
+    negotiation tip come from the clause's own wording. Clauses that are not flagged
+    get a short plain-language description of what they are about (plainlang.py).
     """
     category      = clause.get("predicted_category", "NO_RISK")
     severity      = clause.get("severity", "NOT_FLAGGED")
     active_labels = clause.get("active_labels", [])
-    raw_text      = clause.get("clause_text", "")
+    raw_text      = _clean_display_text(clause.get("clause_text", ""))
 
-    # --- Not flagged: return minimal enrichment ---
+    # --- Not flagged: plain-language description, no risk wording ---
     if category == "NO_RISK" or severity == "NOT_FLAGGED":
+        title, meaning, _topic = describe_clause(clause, _extract_context_signals(raw_text))
         return {
             **clause,
+            "clause_title":          title,
             "plain_category_label":  PLAIN_CATEGORY_LABELS.get("NO_RISK", "Standard Clause"),
             "severity_badge":        SEVERITY_BADGES["NOT_FLAGGED"],
             "display_color":         SEVERITY_COLORS["NOT_FLAGGED"],
-            "plain_summary":         None,
+            "plain_summary":         meaning,
+            "no_risk_note":          NO_RISK_NOTE,
             "risk_explanation":      None,
             "context_note":          None,
             "annotated_clause_text": raw_text,
@@ -650,12 +657,24 @@ def generate_explanation(clause: dict) -> dict:
     negotiation_tip  = NEGOTIATION_TIPS.get(category, {}).get(severity, "")
     look_for_phrases = WHAT_TO_LOOK_FOR.get(category, [])
 
+    # --- Rule-layer findings: explanation written from the clause's own wording ---
+    rule = clause.get("rule_text") or {}
+    if rule:
+        summary          = rule["summary"]
+        explanation      = rule["explanation"]
+        negotiation_tip  = rule["tip"]
+        look_for_phrases = []
+        compound_note    = ""
+        context_note     = ""
+    plain_label = rule.get("label") or PLAIN_CATEGORY_LABELS.get(category, category)
+
     # --- Recommended action ---
     action = ACTIONS.get(severity, ACTIONS["LOW"])
 
     return {
         **clause,
-        "plain_category_label":  PLAIN_CATEGORY_LABELS.get(category, category),
+        "clause_title":          describe_clause(clause, signals)[0],
+        "plain_category_label":  plain_label,
         "severity_badge":        SEVERITY_BADGES.get(severity, severity),
         "display_color":         SEVERITY_COLORS.get(severity, "#888888"),
         "plain_summary":         summary,
@@ -755,7 +774,7 @@ def explain_all(scored_clauses: list, cluster_warnings: list = None) -> dict:
         has_clusters        : bool — whether any risk clusters were detected
     """
     # Generate per-clause explanations
-    explained = [generate_explanation(c) for c in scored_clauses]
+    explained = [attach_tagalog(generate_explanation(c)) for c in scored_clauses]
 
     # Generate cluster explanations
     cluster_explanations = []

@@ -6,202 +6,377 @@ backend/modules/parser.py
 Supports:
   - Digital PDFs (text-layer extraction via pdfminer)
   - Scanned PDFs (OCR via pytesseract + pdf2image)
+  - Mixed PDFs (digital pages use the text layer; thin image-only pages are OCR'd)
   - DOCX files (python-docx)
 
-OCR is triggered automatically when pdfminer extracts fewer than
-50 characters from a PDF — this reliably detects scanned documents
-without requiring the user to specify the file type.
+Output format is unchanged ([PAGE:N] / [HEADING:N] markers), so the segmenter,
+rules and report keep working. New: an "ocr" dict with per-page OCR confidence.
 
-Tesseract path is hardcoded for Windows installs where Tesseract
-is not in PATH. Change TESSERACT_PATH if your install location differs.
+Settings (all optional, read from backend/.env):
+  TESSERACT_PATH     path to tesseract (default: found on PATH, else the Windows install path)
+  POPPLER_PATH       folder with pdftoppm (not needed on Linux if poppler-utils is installed)
+  PARSER_MODE        "smart" (default) or "legacy" (old behavior: whole-document OCR only)
+  OCR_CONFIDENCE     1/0  record OCR confidence (costs one extra OCR pass per page)
+  OCR_CLEAN          1/0  drop lines that are pure scan noise
+  OCR_DPI, OCR_LANG, OCR_LOW_CONF, PAGE_MIN_CHARS, OCR_FALLBACK_THRESHOLD
 """
 
 import io
 import logging
+import os
+import re
+import shutil
 
+from dotenv import load_dotenv
 from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTTextContainer
+from pdfminer.layout import LTFigure, LTImage, LTTextContainer, LTTextLine
 from docx import Document
+
+# Load backend/.env before the settings below are read
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
-# Tesseract path — hardcoded for Windows
-# Change this if Tesseract is installed elsewhere on your machine.
-# On Mac/Linux with Tesseract in PATH this line is not needed.
-# ---------------------------------------------------------------------------
-TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-
-# Poppler bin path — required by pdf2image to convert PDF pages to images.
-# Set to your actual Poppler install location.
-POPPLER_PATH = r"C:\Users\josha\Downloads\Release-25.12.0-0\poppler-25.12.0\Library\bin"
-
-# Minimum characters extracted by pdfminer before we consider the PDF
-# to have a real text layer. Below this threshold we treat it as scanned.
-OCR_FALLBACK_THRESHOLD = 50
-
 
 # ---------------------------------------------------------------------------
-# OCR Setup
+# Settings
 # ---------------------------------------------------------------------------
 
-def _setup_tesseract():
-    """
-    Configure pytesseract to use the hardcoded Tesseract path.
-    Called once before any OCR operation.
-    Logs a warning if Tesseract is not found at the expected path.
-    """
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_flag(name: str, default: bool) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() not in ("0", "false", "no", "off")
+
+
+PARSER_MODE = os.environ.get("PARSER_MODE", "smart").strip().lower()
+LEGACY      = PARSER_MODE == "legacy"
+
+TESSERACT_PATH = (
+    os.environ.get("TESSERACT_PATH")
+    or shutil.which("tesseract")
+    or r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+)
+POPPLER_PATH = os.environ.get("POPPLER_PATH") or None
+
+# Whole-document check: below this many characters the PDF is treated as scanned
+OCR_FALLBACK_THRESHOLD = _env_int("OCR_FALLBACK_THRESHOLD", 50)
+# Mixed PDFs: a page with fewer characters than this AND an image gets OCR'd
+PAGE_MIN_CHARS = _env_int("PAGE_MIN_CHARS", 40)
+
+OCR_DPI      = _env_int("OCR_DPI", 300)
+OCR_LANG     = os.environ.get("OCR_LANG", "eng")
+OCR_LOW_CONF = _env_int("OCR_LOW_CONF", 60)
+
+OCR_MIXED_PAGES = not LEGACY
+OCR_CONFIDENCE  = _env_flag("OCR_CONFIDENCE", True) and not LEGACY
+OCR_CLEAN       = _env_flag("OCR_CLEAN", True) and not LEGACY
+
+
+# ---------------------------------------------------------------------------
+# OCR setup
+# ---------------------------------------------------------------------------
+
+def _setup_tesseract() -> bool:
+    """Point pytesseract at the configured Tesseract. Returns False if not found."""
     try:
         import pytesseract
-        import os
-        if os.path.exists(TESSERACT_PATH):
-            pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
-            return True
-        else:
-            logger.warning(
-                f"Tesseract not found at '{TESSERACT_PATH}'. "
-                "OCR will not be available for scanned PDFs. "
-                "Install Tesseract from https://github.com/UB-Mannheim/tesseract/wiki"
-            )
-            return False
     except ImportError:
         logger.warning("pytesseract not installed. OCR unavailable.")
         return False
 
+    if os.path.exists(TESSERACT_PATH):
+        pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
+        return True
 
-# ---------------------------------------------------------------------------
-# PDF Parsing — Digital (pdfminer)
-# ---------------------------------------------------------------------------
-
-def _extract_text_pdfminer(file_bytes: bytes) -> tuple:
-    """
-    Extract text from a digital PDF using pdfminer.
-    Returns (full_text, pages_list, is_text_rich).
-
-    is_text_rich is True if the extracted text exceeds OCR_FALLBACK_THRESHOLD,
-    meaning the PDF has a proper text layer and OCR is not needed.
-    """
-    text_by_page = []
-    full_text    = ""
-    pdf_file     = io.BytesIO(file_bytes)
-
-    try:
-        for page_num, page_layout in enumerate(extract_pages(pdf_file), start=1):
-            page_text = ""
-            for element in page_layout:
-                if isinstance(element, LTTextContainer):
-                    page_text += element.get_text()
-            cleaned = page_text.strip()
-            if cleaned:
-                full_text += f"[PAGE:{page_num}] {cleaned}\n"
-                text_by_page.append({"page": page_num, "text": cleaned})
-    except Exception as e:
-        logger.warning(f"pdfminer extraction error: {e}")
-
-    is_text_rich = len(full_text.strip()) >= OCR_FALLBACK_THRESHOLD
-    return full_text, text_by_page, is_text_rich
+    logger.warning(
+        f"Tesseract not found at '{TESSERACT_PATH}'. Set TESSERACT_PATH in backend/.env "
+        "(Windows installer: https://github.com/UB-Mannheim/tesseract/wiki, "
+        "Linux: apt install tesseract-ocr)."
+    )
+    return False
 
 
-# ---------------------------------------------------------------------------
-# PDF Parsing — Scanned (OCR via pytesseract + pdf2image)
-# ---------------------------------------------------------------------------
-
-def _extract_text_ocr(file_bytes: bytes) -> tuple:
-    """
-    Extract text from a scanned PDF using OCR.
-
-    Process:
-      1. Convert each PDF page to a PIL image using pdf2image
-      2. Run pytesseract OCR on each image
-      3. Assemble full text with [PAGE:N] markers
-
-    Returns (full_text, pages_list).
-    Raises RuntimeError if pdf2image or pytesseract are unavailable.
-    """
+def _load_ocr():
+    """Import the OCR libraries and check Tesseract. Raises RuntimeError with a clear message."""
     try:
         import pytesseract
-        from pdf2image import convert_from_bytes
+        from pdf2image import convert_from_bytes, pdfinfo_from_bytes
     except ImportError as e:
         raise RuntimeError(
             f"OCR dependencies not installed: {e}. "
             "Run: pip install pytesseract pdf2image pillow"
         )
+    if not _setup_tesseract():
+        raise RuntimeError(
+            f"Tesseract was not found at '{TESSERACT_PATH}'. "
+            "Set TESSERACT_PATH in backend/.env."
+        )
+    return pytesseract, convert_from_bytes, pdfinfo_from_bytes
 
-    _setup_tesseract()
 
-    logger.info("Scanned PDF detected — running OCR (this may take 10-30 seconds)...")
+# ---------------------------------------------------------------------------
+# OCR text cleanup (conservative: only pure-symbol scan noise)
+# ---------------------------------------------------------------------------
 
-    # Convert PDF pages to images at 300 DPI for good OCR accuracy
+_WORDISH     = re.compile(r"[A-Za-z0-9]{3,}")
+_MARKER_LINE = re.compile(r"^\(?[A-Za-z0-9]{1,4}[.)]?$")      # (a)  iv.  14  — list markers stay
+
+
+def _clean_ocr_text(text: str) -> str:
+    """
+    Drop short lines that contain no real word and are not list markers
+    (stamp and signature fragments like '. 3' or '\\ 4 ''). Never touches normal lines.
+    """
+    kept = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s and len(s) <= 12 and not _WORDISH.search(s) and not _MARKER_LINE.match(s):
+            continue
+        kept.append(line)
+    return "\n".join(kept).strip()
+
+
+# ---------------------------------------------------------------------------
+# PDF — digital text layer (pdfminer), page by page
+# ---------------------------------------------------------------------------
+
+def _page_fragments(layout) -> list:
+    frags = []
+    for el in layout:
+        if isinstance(el, LTTextContainer):
+            for ln in el:
+                if isinstance(ln, LTTextLine):
+                    t = re.sub(r"\s+", " ", ln.get_text()).strip()
+                    if t:
+                        frags.append({
+                            "y": (ln.y0 + ln.y1) / 2, "x0": ln.x0, "x1": ln.x1,
+                            "h": max(ln.height, 1.0), "t": t,
+                        })
+    return frags
+
+
+def _find_gutter(frags: list, width: float):
+    """x position of a clear empty gap down the page (two-column layout), or None."""
+    if len(frags) < 16:
+        return None
+    best = None
+    x = width * 0.35
+    while x <= width * 0.65:
+        left  = sum(1 for f in frags if f["x1"] <= x)
+        right = sum(1 for f in frags if f["x0"] >= x)
+        if len(frags) - left - right == 0 and left >= 8 and right >= 8:
+            score = min(left, right)
+            if best is None or score > best[0]:
+                best = (score, x)
+        x += 2
+    return best[1] if best else None
+
+
+def _rows_to_lines(frags: list) -> list:
+    """Group text pieces that sit on the same visual line (e.g. '3.2' + its paragraph)."""
+    frags = sorted(frags, key=lambda f: (-f["y"], f["x0"]))
+    rows = []
+    for f in frags:
+        if rows and abs(rows[-1]["y"] - f["y"]) <= max(3.0, f["h"] * 0.4):
+            rows[-1]["items"].append(f)
+        else:
+            rows.append({"y": f["y"], "items": [f]})
+    lines = []
+    for r in rows:
+        r["items"].sort(key=lambda f: f["x0"])
+        lines.append(" ".join(i["t"] for i in r["items"]))
+    return lines
+
+
+def _page_text_columns(layout) -> str:
+    """Page text in true reading order: left column top to bottom, then right column."""
+    frags  = _page_fragments(layout)
+    gutter = _find_gutter(frags, layout.width)
+    if gutter is None:
+        return "\n".join(_rows_to_lines(frags))
+    left  = [f for f in frags if f["x1"] <= gutter]
+    right = [f for f in frags if f["x0"] >= gutter]
+    return "\n".join(_rows_to_lines(left) + _rows_to_lines(right))
+
+
+def _read_digital_pages(file_bytes: bytes) -> tuple:
+    """
+    Returns (pages, ok).
+      pages : {page_number: {"text": str, "has_image": bool}} — includes empty pages
+      ok    : False if pdfminer failed part-way
+    """
+    pages = {}
     try:
-        images = convert_from_bytes(file_bytes, dpi=300, poppler_path=POPPLER_PATH)
+        for page_num, layout in enumerate(extract_pages(io.BytesIO(file_bytes)), start=1):
+            if LEGACY:
+                text = "".join(
+                    el.get_text() for el in layout if isinstance(el, LTTextContainer)
+                ).strip()
+            else:
+                text = _page_text_columns(layout).strip()
+            has_image = any(isinstance(el, (LTFigure, LTImage)) for el in layout)
+            pages[page_num] = {"text": text, "has_image": has_image}
+    except Exception as e:
+        logger.warning(f"pdfminer extraction error: {e}")
+        return pages, False
+    return pages, True
+
+
+# ---------------------------------------------------------------------------
+# PDF — OCR (pytesseract + pdf2image), one page at a time to keep memory low
+# ---------------------------------------------------------------------------
+
+def _poppler_page_count(file_bytes: bytes) -> int:
+    _, _, pdfinfo_from_bytes = _load_ocr()
+    try:
+        return int(pdfinfo_from_bytes(file_bytes, poppler_path=POPPLER_PATH)["Pages"])
     except Exception as e:
         raise RuntimeError(
-            f"pdf2image failed to convert PDF: {e}. "
-            "Make sure poppler is installed. "
-            "Download from: https://github.com/oschwartz10612/poppler-windows/releases"
+            f"Could not read the PDF page count: {e}. "
+            "Make sure Poppler is installed and POPPLER_PATH is set in backend/.env "
+            "(Linux: apt install poppler-utils)."
         )
 
-    text_by_page = []
-    full_text    = ""
 
-    for page_num, image in enumerate(images, start=1):
+def _ocr_pages(file_bytes: bytes, page_numbers: list) -> dict:
+    """
+    OCR the given pages. Returns {page: {"text": str, "confidence": float | None}}.
+    Text comes from image_to_string, so it is the same text the old parser produced.
+    Confidence (0-100) is the mean word confidence from image_to_data.
+    """
+    pytesseract, convert_from_bytes, _ = _load_ocr()
+    results = {}
+    total   = len(page_numbers)
+
+    for done, page_num in enumerate(page_numbers, start=1):
         try:
-            page_text = pytesseract.image_to_string(image, lang="eng")
-            cleaned   = page_text.strip()
-            if cleaned:
-                full_text += f"[PAGE:{page_num}] {cleaned}\n"
-                text_by_page.append({"page": page_num, "text": cleaned})
-                logger.info(f"OCR page {page_num}/{len(images)} complete")
+            images = convert_from_bytes(
+                file_bytes, dpi=OCR_DPI,
+                first_page=page_num, last_page=page_num,
+                poppler_path=POPPLER_PATH,
+            )
+        except Exception as e:
+            raise RuntimeError(
+                f"pdf2image failed to convert page {page_num}: {e}. "
+                "Make sure Poppler is installed and POPPLER_PATH is set in backend/.env "
+                "(Linux: apt install poppler-utils)."
+            )
+        if not images:
+            continue
+        image = images[0]
+
+        try:
+            text = pytesseract.image_to_string(image, lang=OCR_LANG).strip()
+            if OCR_CLEAN:
+                text = _clean_ocr_text(text)
         except Exception as e:
             logger.warning(f"OCR failed on page {page_num}: {e}")
             continue
 
-    return full_text, text_by_page
+        confidence = None
+        if OCR_CONFIDENCE:
+            try:
+                data = pytesseract.image_to_data(
+                    image, lang=OCR_LANG, output_type=pytesseract.Output.DICT
+                )
+                values = [
+                    float(c) for c, w in zip(data["conf"], data["text"])
+                    if str(w).strip() and float(c) >= 0
+                ]
+                confidence = round(sum(values) / len(values), 1) if values else None
+            except Exception as e:
+                logger.warning(f"OCR confidence unavailable for page {page_num}: {e}")
+
+        results[page_num] = {"text": text, "confidence": confidence}
+        logger.info(f"OCR page {done}/{total} complete (page {page_num}, confidence: {confidence})")
+
+    return results
 
 
 # ---------------------------------------------------------------------------
-# Public: PDF Parser
+# Public: PDF parser
 # ---------------------------------------------------------------------------
 
 def parse_pdf(file_bytes: bytes) -> dict:
     """
-    Parse a PDF file — digital or scanned.
+    Parse a PDF — digital, scanned, or mixed.
 
     Strategy:
-      1. Try pdfminer text extraction first (fast, accurate for digital PDFs)
-      2. If extracted text is below OCR_FALLBACK_THRESHOLD, treat as scanned
-         and fall back to OCR automatically
-      3. If OCR also fails, raise a clear error with actionable instructions
+      1. Read the text layer page by page with pdfminer.
+      2. If the whole document has almost no text, it is scanned: OCR every page.
+      3. Otherwise (smart mode) OCR only pages that are nearly empty AND contain an
+         image, and use the text layer for all other pages.
 
-    Returns a parsed dict with:
-        format       : "pdf"
-        source       : "digital" | "ocr"
-        full_text    : full extracted text with [PAGE:N] markers
-        pages        : list of {page, text} dicts
-        word_count   : int
-        char_count   : int
+    Returns a dict with:
+        format, source ("digital" | "ocr" | "mixed"), full_text, pages,
+        word_count, char_count, and
+        ocr: {used, mode, pages_ocr, pages_digital, mean_confidence,
+              page_confidence, low_confidence_pages, low_confidence_threshold}
     """
-    # Step 1: Try pdfminer
-    full_text, text_by_page, is_text_rich = _extract_text_pdfminer(file_bytes)
+    digital, ok   = _read_digital_pages(file_bytes)
+    digital_chars = sum(len(p["text"]) for p in digital.values())
+    scanned       = (not ok) or digital_chars < OCR_FALLBACK_THRESHOLD
+    page_numbers  = sorted(digital)
 
-    source = "digital"
-
-    # Step 2: Fall back to OCR if text layer is missing or too sparse
-    if not is_text_rich:
+    if scanned:
         logger.info(
-            f"pdfminer extracted only {len(full_text.strip())} chars "
+            f"pdfminer extracted only {digital_chars} chars "
             f"(threshold: {OCR_FALLBACK_THRESHOLD}) — falling back to OCR."
         )
-        try:
-            full_text, text_by_page = _extract_text_ocr(file_bytes)
-            source = "ocr"
-        except RuntimeError as e:
-            # OCR failed — raise a clear error explaining why
-            raise ValueError(
-                f"This appears to be a scanned PDF but OCR failed: {e}"
-            )
+        logger.info("Scanned PDF detected — running OCR (this may take 10-30 seconds)...")
+        ocr_targets = list(page_numbers)
+    elif OCR_MIXED_PAGES:
+        ocr_targets = [
+            n for n in page_numbers
+            if len(digital[n]["text"]) < PAGE_MIN_CHARS and digital[n]["has_image"]
+        ]
+        if ocr_targets:
+            logger.info(f"Mixed PDF: running OCR on image-only pages {ocr_targets}")
+    else:
+        ocr_targets = []
 
-    # Step 3: Final check — if still no text after OCR, give up cleanly
+    ocr_results = {}
+    ocr_error   = None
+    try:
+        if scanned and not page_numbers:
+            page_numbers = list(range(1, _poppler_page_count(file_bytes) + 1))
+            ocr_targets  = list(page_numbers)
+        if ocr_targets:
+            ocr_results = _ocr_pages(file_bytes, ocr_targets)
+    except RuntimeError as e:
+        ocr_error = e
+
+    if ocr_error:
+        if scanned:
+            raise ValueError(f"This appears to be a scanned PDF but OCR failed: {ocr_error}")
+        logger.warning(f"OCR failed for some pages; using the text layer only: {ocr_error}")
+
+    # Assemble the final text, keeping the [PAGE:N] format
+    full_text, pages_out, ocr_used = "", [], []
+    for n in page_numbers:
+        if scanned:
+            text, src = ocr_results.get(n, {}).get("text", ""), "ocr"
+        else:
+            o = ocr_results.get(n)
+            if o and o["text"]:
+                text, src = o["text"], "ocr"
+            else:
+                text, src = digital[n]["text"], "digital"
+        if not text:
+            continue
+        full_text += f"[PAGE:{n}] {text}\n"
+        pages_out.append({"page": n, "text": text, "source": src})
+        if src == "ocr":
+            ocr_used.append(n)
+
     if not full_text.strip():
         raise ValueError(
             "No text could be extracted from this PDF. "
@@ -209,18 +384,48 @@ def parse_pdf(file_bytes: bytes) -> dict:
             "without any recognizable text."
         )
 
+    if not ocr_used:
+        source = "digital"
+    elif len(ocr_used) == len(pages_out):
+        source = "ocr"
+    else:
+        source = "mixed"
+
+    confidences = {
+        n: ocr_results[n]["confidence"] for n in ocr_used
+        if ocr_results[n]["confidence"] is not None
+    }
+    mean_conf = round(sum(confidences.values()) / len(confidences), 1) if confidences else None
+    low_pages = [n for n, c in confidences.items() if c < OCR_LOW_CONF]
+
+    if ocr_used:
+        logger.info(
+            f"OCR summary — pages OCR'd: {len(ocr_used)} | "
+            f"mean confidence: {mean_conf} | low-confidence pages: {low_pages}"
+        )
+
     return {
         "format":     "pdf",
         "source":     source,
         "full_text":  full_text,
-        "pages":      text_by_page,
+        "pages":      pages_out,
         "word_count": len(full_text.split()),
         "char_count": len(full_text),
+        "ocr": {
+            "used":                     bool(ocr_used),
+            "mode":                     PARSER_MODE,
+            "pages_ocr":                ocr_used,
+            "pages_digital":            [p["page"] for p in pages_out if p["source"] == "digital"],
+            "mean_confidence":          mean_conf,
+            "page_confidence":          {str(n): c for n, c in confidences.items()},
+            "low_confidence_pages":     low_pages,
+            "low_confidence_threshold": OCR_LOW_CONF,
+        },
     }
 
 
 # ---------------------------------------------------------------------------
-# Public: DOCX Parser
+# Public: DOCX parser (unchanged)
 # ---------------------------------------------------------------------------
 
 def parse_docx(file_bytes: bytes) -> dict:
@@ -272,7 +477,7 @@ def parse_docx(file_bytes: bytes) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Public: Main Entry Point
+# Public: main entry point (unchanged)
 # ---------------------------------------------------------------------------
 
 def parse_contract(file_bytes: bytes, filename: str) -> dict:

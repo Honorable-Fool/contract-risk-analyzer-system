@@ -1,0 +1,1593 @@
+contract-risk-analyzer\frontend\src\app.css
+
+/* ─── Google Fonts ─────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+/* ─── CSS Variables ─────────────────────────────────────────────────────────── */
+:root {
+  --navy:        #1E3A8A;
+  --navy-dark:   #152b68;
+  --blue:        #3B5BDB;
+  --blue-light:  #EEF2FF;
+  --red:         #C84040;
+  --red-dark:    #8B0000;
+  --orange:      #B06010;
+  --green:       #2A7A2A;
+  --gray-50:     #F9FAFB;
+  --gray-100:    #F3F4F6;
+  --gray-200:    #E5E7EB;
+  --gray-300:    #D1D5DB;
+  --gray-500:    #6B7280;
+  --gray-700:    #374151;
+  --gray-900:    #111827;
+  --white:       #FFFFFF;
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --shadow-sm:   0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:   0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.05);
+  --shadow-lg:   0 10px 30px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.06);
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --transition:  0.18s ease;
+}
+
+/* ─── Reset & Base ──────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--gray-50);
+  color: var(--gray-900);
+  min-height: 100vh;
+}
+
+/* ─── Layout ────────────────────────────────────────────────────────────────── */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.main {
+  flex: 1;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+/* ─── Header ────────────────────────────────────────────────────────────────── */
+.header {
+  background: var(--white);
+  border-bottom: 1px solid var(--gray-200);
+  box-shadow: var(--shadow-sm);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-logo {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.header-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--navy);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.header-sub {
+  font-size: 0.72rem;
+  color: var(--gray-500);
+  font-weight: 400;
+  margin-top: 1px;
+  letter-spacing: 0.01em;
+}
+
+/* ─── Footer ────────────────────────────────────────────────────────────────── */
+.footer {
+  background: var(--white);
+  border-top: 1px solid var(--gray-200);
+  text-align: center;
+  padding: 1.4rem 1.5rem;
+  font-size: 0.78rem;
+  color: var(--gray-500);
+  line-height: 1.6;
+}
+
+.footer-sub {
+  font-size: 0.72rem;
+  color: var(--gray-300);
+  margin-top: 0.25rem;
+}
+
+/* ─── Buttons ───────────────────────────────────────────────────────────────── */
+.btn-secondary {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--navy);
+  background: var(--blue-light);
+  border: 1px solid #c7d2f8;
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+  white-space: nowrap;
+}
+
+.btn-secondary:hover {
+  background: #dde4fb;
+}
+
+/* ─── Upload Section ────────────────────────────────────────────────────────── */
+.upload-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  animation: fadeUp 0.4s ease both;
+}
+
+.upload-intro {
+  text-align: center;
+}
+
+.upload-heading {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--navy);
+  letter-spacing: -0.02em;
+  margin-bottom: 0.6rem;
+}
+
+.upload-desc {
+  max-width: 580px;
+  margin: 0 auto;
+  font-size: 0.9rem;
+  color: var(--gray-500);
+  line-height: 1.7;
+}
+
+/* ─── Upload Zone ───────────────────────────────────────────────────────────── */
+.upload-zone {
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+
+.upload-zone:hover,
+.upload-zone:focus {
+  border-color: var(--blue);
+  background: var(--blue-light);
+  box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.12);
+}
+
+.upload-zone.dragging {
+  border-color: var(--blue);
+  background: var(--blue-light);
+  box-shadow: 0 0 0 4px rgba(59, 91, 219, 0.15);
+}
+
+.upload-zone.loading {
+  cursor: not-allowed;
+  border-color: var(--gray-200);
+  background: var(--gray-50);
+}
+
+.upload-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.upload-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.upload-label {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--gray-700);
+}
+
+.upload-link {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.upload-sub {
+  font-size: 0.78rem;
+  color: var(--gray-500);
+  margin-top: 0.3rem;
+}
+
+/* ─── Spinner ───────────────────────────────────────────────────────────────── */
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--gray-200);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ─── Error Box ─────────────────────────────────────────────────────────────── */
+.error-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  background: #FFF0F0;
+  border: 1px solid #F5C0C0;
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  font-size: 0.85rem;
+  color: var(--red);
+  line-height: 1.5;
+}
+
+.error-box svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ─── Feature Grid ──────────────────────────────────────────────────────────── */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 720px) {
+  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.feature-card {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  padding: 1.2rem 1rem;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+
+.feature-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.feature-icon {
+  font-size: 1.6rem;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.feature-title {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--navy);
+  margin-bottom: 0.35rem;
+}
+
+.feature-desc {
+  font-size: 0.77rem;
+  color: var(--gray-500);
+  line-height: 1.55;
+}
+
+/* ─── Results ───────────────────────────────────────────────────────────────── */
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  animation: fadeUp 0.35s ease both;
+}
+
+/* ─── File Bar ──────────────────────────────────────────────────────────────── */
+.file-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 1rem;
+  box-shadow: var(--shadow-sm);
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.file-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.file-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--navy);
+}
+
+.file-meta {
+  font-size: 0.78rem;
+  color: var(--gray-500);
+}
+
+.file-timing {
+  font-size: 0.78rem;
+  color: var(--gray-500);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Summary Row ───────────────────────────────────────────────────────────── */
+.summary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .summary-row { grid-template-columns: 1fr; }
+}
+
+.cri-section {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.section-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray-500);
+  margin-bottom: 0.75rem;
+}
+
+.cri-interp {
+  font-size: 0.8rem;
+  color: var(--gray-500);
+  margin-top: 0.6rem;
+  line-height: 1.5;
+}
+
+/* ─── CRI Gauge ─────────────────────────────────────────────────────────────── */
+.cri-gauge {
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+}
+
+.cri-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.6rem;
+}
+
+.cri-band {
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
+}
+
+.cri-score {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.cri-bar-track {
+  position: relative;
+  height: 10px;
+  background: var(--gray-200);
+  border-radius: 99px;
+  overflow: visible;
+}
+
+.cri-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cri-marker {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 16px;
+  background: var(--white);
+  border-radius: 1px;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.cri-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  color: var(--gray-500);
+}
+
+/* ─── Stats Grid ────────────────────────────────────────────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.stat-card {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 0.75rem;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  color: var(--gray-500);
+  font-weight: 500;
+}
+
+/* ─── Escalation Banner ─────────────────────────────────────────────────────── */
+.escalation-banner {
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.escalation-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.escalation-icon {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.escalation-level {
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.escalation-summary {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin-top: 0.2rem;
+}
+
+.escalation-referral {
+  font-size: 0.82rem;
+  color: var(--gray-700);
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(0,0,0,0.08);
+}
+
+/* ─── Clusters ──────────────────────────────────────────────────────────────── */
+.clusters-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cluster-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  background: #FFF0F0;
+  border: 1px solid #F5C0C0;
+  border-radius: var(--radius-md);
+  padding: 0.8rem 1rem;
+  font-size: 0.85rem;
+  color: var(--red-dark);
+  line-height: 1.5;
+}
+
+.cluster-warning svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ─── Highlights ────────────────────────────────────────────────────────────── */
+.highlights-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.highlights-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.highlight-card {
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.highlight-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.highlight-category {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--gray-900);
+}
+
+.highlight-summary {
+  font-size: 0.8rem;
+  color: var(--gray-500);
+  line-height: 1.5;
+}
+
+.highlight-page {
+  font-size: 0.72rem;
+  color: var(--gray-500);
+  margin-top: 0.2rem;
+}
+
+/* ─── Clause Tabs ───────────────────────────────────────────────────────────── */
+.clauses-section {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.clauses-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--gray-200);
+  background: var(--gray-50);
+}
+
+.tab {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--gray-500);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.8rem 1.25rem;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.tab:hover {
+  color: var(--navy);
+}
+
+.tab.active {
+  color: var(--navy);
+  border-bottom-color: var(--blue);
+  background: var(--white);
+}
+
+.tab-count {
+  background: var(--gray-200);
+  color: var(--gray-700);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 99px;
+}
+
+.tab.active .tab-count {
+  background: var(--blue-light);
+  color: var(--blue);
+}
+
+/* ─── Clause List ───────────────────────────────────────────────────────────── */
+.clauses-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Clause Card ───────────────────────────────────────────────────────────── */
+.clause-card {
+  border-left: 3px solid;
+  border-bottom: 1px solid var(--gray-200);
+  transition: background var(--transition);
+}
+
+.clause-card:last-child {
+  border-bottom: none;
+}
+
+.clause-card:hover {
+  background: var(--gray-50);
+}
+
+.clause-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.1rem;
+  cursor: pointer;
+  gap: 0.75rem;
+  outline: none;
+}
+
+.clause-header:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+.clause-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.clause-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.clause-num {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--gray-400, #9CA3AF);
+  font-variant-numeric: tabular-nums;
+}
+
+.clause-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid;
+  border-radius: 99px;
+  padding: 0.15rem 0.55rem;
+}
+
+.clause-category {
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--gray-700);
+}
+
+.clause-page {
+  font-size: 0.75rem;
+  color: var(--gray-500);
+}
+
+.clause-confidence {
+  font-size: 0.75rem;
+  color: var(--gray-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.clause-chevron {
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.clause-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* ─── Clause Body ───────────────────────────────────────────────────────────── */
+.clause-body {
+  padding: 0 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  animation: fadeDown 0.2s ease both;
+}
+
+.clause-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.clause-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--gray-500);
+}
+
+.clause-text {
+  font-size: 0.85rem;
+  color: var(--gray-700);
+  line-height: 1.6;
+}
+
+.clause-context-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: #EEF2FF;
+  border: 1px solid #c7d2f8;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.82rem;
+  color: #2a3fa0;
+  line-height: 1.5;
+}
+
+.clause-context-note svg { flex-shrink: 0; margin-top: 1px; }
+
+.clause-compound-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: #FFF0F0;
+  border: 1px solid #F5C0C0;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.82rem;
+  color: var(--red-dark);
+  line-height: 1.5;
+}
+
+.clause-compound-note svg { flex-shrink: 0; margin-top: 1px; }
+
+.clause-action {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.clause-action svg { flex-shrink: 0; margin-top: 1px; }
+.clause-action p  { font-weight: 500; }
+
+.clause-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.1rem;
+}
+
+.clause-tag {
+  font-size: 0.75rem;
+  background: var(--gray-100);
+  color: var(--gray-700);
+  border: 1px solid var(--gray-200);
+  border-radius: 99px;
+  padding: 0.15rem 0.6rem;
+}
+
+.clause-raw {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.clause-quote {
+  font-size: 0.82rem;
+  color: var(--gray-500);
+  line-height: 1.65;
+  border-left: 2px solid var(--gray-200);
+  padding-left: 0.75rem;
+  font-style: italic;
+}
+
+/* ─── Not Flagged ───────────────────────────────────────────────────────────── */
+.not-flagged-list {
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.not-flagged-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--gray-700);
+  line-height: 1.55;
+}
+
+.not-flagged-info svg { flex-shrink: 0; margin-top: 2px; }
+
+.not-flagged-ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.not-flagged-chip {
+  font-size: 0.73rem;
+  background: var(--gray-100);
+  color: var(--gray-500);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  padding: 0.15rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Empty State ───────────────────────────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  color: var(--gray-500);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+/* ─── Timings ───────────────────────────────────────────────────────────────── */
+.timings-details {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.timings-details summary {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gray-500);
+  cursor: pointer;
+  padding: 0.75rem 1rem;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.timings-details summary::before {
+  content: '▶';
+  font-size: 0.6rem;
+  transition: transform 0.2s;
+  display: inline-block;
+}
+
+.timings-details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.timings-grid {
+  padding: 0.5rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.timing-row {
+  display: grid;
+  grid-template-columns: 130px 1fr 70px;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.timing-label {
+  font-size: 0.77rem;
+  color: var(--gray-700);
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.timing-bar-track {
+  height: 6px;
+  background: var(--gray-100);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.timing-bar-fill {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+
+.timing-val {
+  font-size: 0.75rem;
+  color: var(--gray-500);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Animations ────────────────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+contract-risk-analyzer\frontend\src\app.jsx
+
+import { useState, useCallback, memo } from "react";
+import axios from "axios";
+import "./App.css";
+
+// ─── API base: empty string so Vite proxy handles /analyze, /health, etc. ───
+const API_BASE = "";
+
+const MAX_FILE_SIZE_MB = 10;
+const ALLOWED_TYPES = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const ALLOWED_EXTS  = [".pdf", ".docx"];
+
+const SEVERITY_META = {
+  HIGH:        { color: "#C84040", bg: "#FFF0F0", border: "#F5C0C0", label: "High Risk" },
+  MEDIUM:      { color: "#B06010", bg: "#FFF8F0", border: "#F5DFB0", label: "Moderate Risk" },
+  LOW:         { color: "#907010", bg: "#FFFDF0", border: "#EDE8B0", label: "Low Risk" },
+  NOT_FLAGGED: { color: "#777",    bg: "#F8F8F8", border: "#E0E0E0", label: "No Risk" },
+};
+
+const CRI_META = {
+  "LOW RISK":      { color: "#2A7A2A", bg: "#F0FAF0", border: "#A8D8A8" },
+  "MODERATE RISK": { color: "#B06010", bg: "#FFF8F0", border: "#F5DFB0" },
+  "HIGH RISK":     { color: "#C84040", bg: "#FFF0F0", border: "#F5C0C0" },
+  "CRITICAL RISK": { color: "#8B0000", bg: "#FFF0F0", border: "#C84040" },
+};
+
+// ─── Error Boundary ──────────────────────────────────────────────────────────
+import { Component } from "react";
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: "" };
+  }
+  static getDerivedStateFromError(err) {
+    return { hasError: true, message: err?.message || "Unknown error" };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="error-box" style={{ margin: "2rem auto", maxWidth: 600 }}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="7" stroke="#C84040" strokeWidth="1.5"/>
+            <path d="M8 5v4M8 10.5v.5" stroke="#C84040" strokeWidth="1.5" strokeLinecap="round"/>
+          </svg>
+          <p>Something went wrong rendering the results: {this.state.message}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// ─── File validation ─────────────────────────────────────────────────────────
+function validateFile(file) {
+  if (!file) return "No file selected.";
+  const ext = "." + file.name.split(".").pop().toLowerCase();
+  if (!ALLOWED_EXTS.includes(ext) && !ALLOWED_TYPES.includes(file.type)) {
+    return `Unsupported file type "${ext}". Please upload a PDF or DOCX.`;
+  }
+  if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+    return `File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum is ${MAX_FILE_SIZE_MB} MB.`;
+  }
+  return null;
+}
+
+// ─── Upload Zone ─────────────────────────────────────────────────────────────
+function UploadZone({ onFile, loading }) {
+  const [dragging, setDragging] = useState(false);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) onFile(file);
+  }, [onFile]);
+
+  const handleKeyDown = useCallback((e) => {
+    if (!loading && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      document.getElementById("file-input").click();
+    }
+  }, [loading]);
+
+  return (
+    <div
+      className={`upload-zone${dragging ? " dragging" : ""}${loading ? " loading" : ""}`}
+      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={handleDrop}
+      onClick={() => !loading && document.getElementById("file-input").click()}
+      onKeyDown={handleKeyDown}
+      tabIndex={loading ? -1 : 0}
+      role="button"
+      aria-label="Upload contract file"
+      aria-busy={loading}
+    >
+      <input
+        id="file-input"
+        type="file"
+        accept=".pdf,.docx"
+        style={{ display: "none" }}
+        onChange={(e) => e.target.files[0] && onFile(e.target.files[0])}
+        disabled={loading}
+      />
+      {loading ? (
+        <div className="upload-loading">
+          <div className="spinner" aria-hidden="true" />
+          <p className="upload-label">Analyzing contract…</p>
+          <p className="upload-sub">This may take 30–90 seconds on first run</p>
+        </div>
+      ) : (
+        <>
+          <div className="upload-icon" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+              <rect width="44" height="44" rx="11" fill="#EEF2FF"/>
+              <path d="M22 12v14M15 19l7-7 7 7" stroke="#3B5BDB" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M12 32h20" stroke="#3B5BDB" strokeWidth="2.2" strokeLinecap="round"/>
+            </svg>
+          </div>
+          <p className="upload-label">Drop your contract here, or <span className="upload-link">browse</span></p>
+          <p className="upload-sub">PDF and DOCX · Max 10 MB · Scanned PDFs supported via OCR</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── CRI Gauge ───────────────────────────────────────────────────────────────
+const CRIGauge = memo(function CRIGauge({ score, band }) {
+  const meta = CRI_META[band] || CRI_META["LOW RISK"];
+  const pct  = Math.min(100, Math.max(0, score || 0));
+  const barColor = pct >= 71 ? "#8B0000" : pct >= 46 ? "#C84040" : pct >= 21 ? "#B06010" : "#2A7A2A";
+
+  return (
+    <div className="cri-gauge" style={{ borderColor: meta.border, background: meta.bg }}>
+      <div className="cri-header">
+        <span className="cri-band" style={{ color: meta.color }}>{band}</span>
+        <span className="cri-score" style={{ color: meta.color }}>{score}</span>
+      </div>
+      <div className="cri-bar-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Risk score ${pct} out of 100`}>
+        <div className="cri-bar-fill" style={{ width: `${pct}%`, background: barColor }} />
+        {[21, 46, 71].map(m => <div key={m} className="cri-marker" style={{ left: `${m}%` }} />)}
+      </div>
+      <div className="cri-ticks" aria-hidden="true">
+        <span>Low</span><span>Moderate</span><span>High</span><span>Critical</span>
+      </div>
+    </div>
+  );
+});
+
+// ─── Stat Card ───────────────────────────────────────────────────────────────
+function StatCard({ label, value, color }) {
+  return (
+    <div className="stat-card">
+      <span className="stat-value" style={{ color }}>{value}</span>
+      <span className="stat-label">{label}</span>
+    </div>
+  );
+}
+
+// ─── Clause Card ─────────────────────────────────────────────────────────────
+function ClauseCard({ clause, index }) {
+  const [open, setOpen] = useState(false);
+  const sev  = clause.severity || "NOT_FLAGGED";
+  const meta = SEVERITY_META[sev] || SEVERITY_META.NOT_FLAGGED;
+
+  return (
+    <div className="clause-card" style={{ borderLeftColor: meta.color }}>
+      <div
+        className="clause-header"
+        onClick={() => setOpen(o => !o)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(o => !o)}
+        tabIndex={0}
+        role="button"
+        aria-expanded={open}
+        aria-controls={`clause-body-${index}`}
+      >
+        <div className="clause-header-left">
+          <span className="clause-num">#{index + 1}</span>
+          <span className="clause-badge" style={{ background: meta.bg, color: meta.color, borderColor: meta.border }}>
+            {meta.label}
+          </span>
+          <span className="clause-category">{clause.plain_category_label || clause.predicted_category}</span>
+        </div>
+        <div className="clause-header-right">
+          {clause.page_number && <span className="clause-page">Page {clause.page_number}</span>}
+          <span className="clause-confidence">{Math.round((clause.confidence_score || 0) * 100)}% conf.</span>
+          <svg
+            className={`clause-chevron${open ? " open" : ""}`}
+            width="16" height="16" viewBox="0 0 16 16" fill="none"
+            aria-hidden="true"
+          >
+            <path d="M4 6l4 4 4-4" stroke="#888" strokeWidth="1.5" strokeLinecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      {open && (
+        <div id={`clause-body-${index}`} className="clause-body">
+          {clause.plain_summary && (
+            <div className="clause-section">
+              <p className="clause-section-title">What this clause means</p>
+              <p className="clause-text">{clause.plain_summary}</p>
+            </div>
+          )}
+          {clause.risk_explanation && (
+            <div className="clause-section">
+              <p className="clause-section-title">Why this is risky</p>
+              <p className="clause-text">{clause.risk_explanation}</p>
+            </div>
+          )}
+          {clause.context_note && (
+            <div className="clause-context-note">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <circle cx="7" cy="7" r="6" stroke="#3B5BDB" strokeWidth="1.5"/>
+                <path d="M7 6v4M7 4.5v.5" stroke="#3B5BDB" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+              <p>{clause.context_note}</p>
+            </div>
+          )}
+          {clause.compound_risk_note && (
+            <div className="clause-compound-note">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M7 2L12 11H2L7 2z" stroke="#C84040" strokeWidth="1.5" strokeLinejoin="round"/>
+                <path d="M7 6v3M7 10.5v.5" stroke="#C84040" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+              <p>{clause.compound_risk_note}</p>
+            </div>
+          )}
+          {clause.negotiation_tip && (
+            <div className="clause-section">
+              <p className="clause-section-title">How to negotiate this</p>
+              <p className="clause-text">{clause.negotiation_tip}</p>
+            </div>
+          )}
+          {clause.what_to_look_for?.length > 0 && (
+            <div className="clause-section">
+              <p className="clause-section-title">Key phrases to look for</p>
+              <div className="clause-tags">
+                {clause.what_to_look_for.slice(0, 8).map((p, i) => (
+                  <span key={i} className="clause-tag">{p}</span>
+                ))}
+              </div>
+            </div>
+          )}
+          {clause.recommended_action && (
+            <div className="clause-action" style={{ borderColor: meta.border, background: meta.bg }}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <circle cx="7" cy="7" r="6" stroke={meta.color} strokeWidth="1.5"/>
+                <path d="M7 4v4M7 9.5v.5" stroke={meta.color} strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+              <p style={{ color: meta.color }}>{clause.recommended_action}</p>
+            </div>
+          )}
+          <div className="clause-raw">
+            <p className="clause-section-title">Clause text</p>
+            <blockquote className="clause-quote">
+              {clause.annotated_clause_text || clause.clause_text}
+            </blockquote>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Escalation Banner ───────────────────────────────────────────────────────
+const EscalationBanner = memo(function EscalationBanner({ escalation }) {
+  if (!escalation?.escalation) return null;
+  const colors = {
+    CRITICAL: { bg: "#FFF0F0", border: "#C84040", color: "#8B0000", icon: "🚨" },
+    WARNING:  { bg: "#FFF8F0", border: "#E08C3A", color: "#B06010", icon: "⚠️" },
+    ADVISORY: { bg: "#FFFFF0", border: "#C8A020", color: "#806010", icon: "📋" },
+  };
+  const c = colors[escalation.escalation_level] || colors.WARNING;
+  return (
+    <div className="escalation-banner" style={{ background: c.bg, borderColor: c.border }} role="alert">
+      <div className="escalation-header">
+        <span className="escalation-icon" aria-hidden="true">{c.icon}</span>
+        <div>
+          <p className="escalation-level" style={{ color: c.color }}>{escalation.escalation_level} ESCALATION</p>
+          <p className="escalation-summary" style={{ color: c.color }}>{escalation.escalation_summary}</p>
+        </div>
+      </div>
+      {escalation.referral && (
+        <p className="escalation-referral"><strong>Recommended resource:</strong> {escalation.referral}</p>
+      )}
+    </div>
+  );
+});
+
+// ─── Main App ────────────────────────────────────────────────────────────────
+export default function App() {
+  const [loading,   setLoading]   = useState(false);
+  const [error,     setError]     = useState(null);
+  const [report,    setReport]    = useState(null);
+  const [filename,  setFilename]  = useState(null);
+  const [activeTab, setActiveTab] = useState("flagged");
+
+  const handleFile = useCallback((file) => {
+    // Client-side validation before hitting the API
+    const validationError = validateFile(file);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    analyze(file);
+  }, []);
+
+  const analyze = async (file) => {
+    setLoading(true);
+    setError(null);
+    setReport(null);
+    setFilename(file.name);
+
+    const form = new FormData();
+    form.append("file", file);
+
+    try {
+      const res = await axios.post(`${API_BASE}/analyze`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 180000,
+      });
+      setReport(res.data);
+      setActiveTab("flagged");
+    } catch (err) {
+      if (err.code === "ECONNABORTED") {
+        setError("Analysis timed out — the file may be too large or the server is busy. Try again or use a smaller file.");
+      } else if (!err.response) {
+        setError("Could not reach the server. Make sure the backend is running on port 8000.");
+      } else {
+        setError(err.response?.data?.detail || err.message || "Analysis failed.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reset = () => {
+    setReport(null);
+    setError(null);
+    setFilename(null);
+    // Clear file input so the same file can be re-uploaded
+    const input = document.getElementById("file-input");
+    if (input) input.value = "";
+  };
+
+  // Safe destructuring with fallbacks to prevent runtime errors on partial responses
+  const flagged   = report?.flagged_clauses                          || [];
+  const stats     = report?.document_stats                           || {};
+  const riskIndex = report?.risk_index                               || {};
+  const severityD = report?.severity_distribution                    || {};
+  const clusters  = report?.cluster_explanations                     || [];
+  const timings   = report?.analysis_metadata?.pipeline_timings      || {};
+  const totalTime = typeof timings.total === "number" ? timings.total : null;
+
+  return (
+    <div className="app">
+      <header className="header">
+        <div className="header-inner">
+          <div className="header-brand">
+            <div className="header-logo" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
+                <rect width="30" height="30" rx="8" fill="#1E3A8A"/>
+                <path d="M8 8h14M8 14h9M8 20h11" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                <circle cx="22" cy="20" r="5" fill="#EF4444"/>
+                <path d="M20 20h4M22 18v4" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <h1 className="header-title">Contract Risk Analyzer</h1>
+              <p className="header-sub">Automated legal clause detection · DLSU–D CICS Thesis 2026</p>
+            </div>
+          </div>
+          {report && (
+            <button className="btn-secondary" onClick={reset} aria-label="Analyze another contract">
+              ← Analyze Another
+            </button>
+          )}
+        </div>
+      </header>
+
+      <main className="main">
+        {!report && (
+          <div className="upload-section">
+            <div className="upload-intro">
+              <h2 className="upload-heading">Upload a Contract to Analyze</h2>
+              <p className="upload-desc">
+                Automatically detects high-risk clauses — penalty provisions, auto-renewal traps,
+                liability waivers, arbitration clauses, and unilateral amendments — using a
+                fine-tuned Legal-BERT model. Results are presented in plain, non-technical language
+                with negotiation tips.
+              </p>
+            </div>
+            <UploadZone onFile={handleFile} loading={loading} />
+            {error && (
+              <div className="error-box" role="alert">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="7" stroke="#C84040" strokeWidth="1.5"/>
+                  <path d="M8 5v4M8 10.5v.5" stroke="#C84040" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                <p>{error}</p>
+              </div>
+            )}
+            <div className="feature-grid">
+              {[
+                { icon: "🔍", title: "Clause Detection",   desc: "Identifies 5 high-risk clause types using fine-tuned Legal-BERT trained on LEDGAR" },
+                { icon: "📊", title: "Risk Scoring",        desc: "Computes a Contract Risk Index (CRI) 0–100 with severity bands and density analysis" },
+                { icon: "💬", title: "Plain Language",      desc: "Explains every flagged clause in simple, non-legal language accessible to everyone" },
+                { icon: "🤝", title: "Negotiation Tips",    desc: "Specific actionable advice on what to ask for or change before signing" },
+              ].map((f, i) => (
+                <div key={i} className="feature-card">
+                  <span className="feature-icon" aria-hidden="true">{f.icon}</span>
+                  <p className="feature-title">{f.title}</p>
+                  <p className="feature-desc">{f.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {report && (
+          <ErrorBoundary>
+            <div className="results">
+              {/* File bar */}
+              <div className="file-bar">
+                <div className="file-bar-left">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 2h7l3 3v9a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="#3B5BDB" strokeWidth="1.5"/>
+                    <path d="M10 2v3h3" stroke="#3B5BDB" strokeWidth="1.5"/>
+                  </svg>
+                  <span className="file-name">{filename}</span>
+                  <span className="file-meta">
+                    {stats.word_count?.toLocaleString()} words ·&nbsp;
+                    {stats.total_clauses} clauses ·&nbsp;
+                    {report.format?.toUpperCase()}
+                    {report.document_stats?.source === "ocr" ? " (OCR)" : ""}
+                  </span>
+                </div>
+                {totalTime !== null && (
+                  <span className="file-timing">⏱ {totalTime.toFixed(2)}s</span>
+                )}
+              </div>
+
+              {/* CRI + Stats */}
+              <div className="summary-row">
+                <div className="cri-section">
+                  <p className="section-label">Contract Risk Index</p>
+                  <CRIGauge score={riskIndex.cri_score} band={riskIndex.cri_band} />
+                  <p className="cri-interp">{riskIndex.cri_interpretation}</p>
+                </div>
+                <div className="stats-grid">
+                  <StatCard label="Total Clauses" value={stats.total_clauses}                               color="#333" />
+                  <StatCard label="Flagged"        value={stats.total_flagged}                              color="#C84040" />
+                  <StatCard label="High Risk"      value={severityD.HIGH   ?? 0}                            color="#C84040" />
+                  <StatCard label="Moderate"       value={severityD.MEDIUM ?? 0}                            color="#B06010" />
+                  <StatCard label="Flagged %"      value={`${Math.round((stats.flagged_ratio ?? 0) * 100)}%`} color="#555" />
+                  <StatCard label="Time"           value={totalTime !== null ? `${totalTime.toFixed(1)}s` : "—"} color="#555" />
+                </div>
+              </div>
+
+              <EscalationBanner escalation={report.escalation} />
+
+              {clusters.length > 0 && (
+                <div className="clusters-section">
+                  <p className="section-label">Risk Cluster Warning</p>
+                  {clusters.map((c, i) => (
+                    <div key={i} className="cluster-warning" role="alert">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M8 2L14 13H2L8 2z" stroke="#C84040" strokeWidth="1.5" strokeLinejoin="round"/>
+                        <path d="M8 7v3M8 11.5v.5" stroke="#C84040" strokeWidth="1.5" strokeLinecap="round"/>
+                      </svg>
+                      <p>{c.cluster_summary}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {report.risk_highlights?.length > 0 && (
+                <div className="highlights-section">
+                  <p className="section-label">Top Risk Highlights</p>
+                  <div className="highlights-row">
+                    {report.risk_highlights.map((h, i) => {
+                      const meta = SEVERITY_META[h.severity] || SEVERITY_META.NOT_FLAGGED;
+                      return (
+                        <div key={i} className="highlight-card" style={{ borderColor: meta.border, background: meta.bg }}>
+                          <span className="highlight-badge" style={{ color: meta.color }}>{meta.label}</span>
+                          <p className="highlight-category">{h.plain_category_label}</p>
+                          <p className="highlight-summary">{h.plain_summary}</p>
+                          {h.page_number && <span className="highlight-page">Page {h.page_number}</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Clause list */}
+              <div className="clauses-section">
+                <div className="clauses-tabs" role="tablist">
+                  <button
+                    className={`tab${activeTab === "flagged" ? " active" : ""}`}
+                    onClick={() => setActiveTab("flagged")}
+                    role="tab"
+                    aria-selected={activeTab === "flagged"}
+                  >
+                    Flagged Clauses <span className="tab-count">{flagged.length}</span>
+                  </button>
+                  <button
+                    className={`tab${activeTab === "clean" ? " active" : ""}`}
+                    onClick={() => setActiveTab("clean")}
+                    role="tab"
+                    aria-selected={activeTab === "clean"}
+                  >
+                    Not Flagged <span className="tab-count">{report.not_flagged_summary?.count || 0}</span>
+                  </button>
+                </div>
+
+                {activeTab === "flagged" && (
+                  <div className="clauses-list" role="tabpanel">
+                    {flagged.length === 0 ? (
+                      <div className="empty-state">
+                        <span style={{ fontSize: 36 }} aria-hidden="true">✅</span>
+                        <p>No high-risk clauses detected in this contract.</p>
+                      </div>
+                    ) : (
+                      flagged.map((c, i) => <ClauseCard key={c.clause_id ?? i} clause={c} index={i} />)
+                    )}
+                  </div>
+                )}
+
+                {activeTab === "clean" && (
+                  <div className="not-flagged-list" role="tabpanel">
+                    <div className="not-flagged-info">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <circle cx="8" cy="8" r="7" stroke="#2A7A2A" strokeWidth="1.5"/>
+                        <path d="M5 8l2 2 4-4" stroke="#2A7A2A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      <p>
+                        <strong>{report.not_flagged_summary?.count}</strong> clauses were analyzed and
+                        found to contain no high-risk indicators above the detection threshold.
+                      </p>
+                    </div>
+                    <div className="not-flagged-ids">
+                      {(report.not_flagged_summary?.clause_ids || []).map(id => (
+                        <span key={id} className="not-flagged-chip">{id}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Thesis benchmark data */}
+              <details className="timings-details">
+                <summary>Pipeline Timings — Thesis Benchmark Data</summary>
+                <div className="timings-grid">
+                  {Object.entries(timings).map(([k, v]) => (
+                    <div key={k} className="timing-row">
+                      <span className="timing-label">{k}</span>
+                      <div className="timing-bar-track">
+                        <div
+                          className="timing-bar-fill"
+                          style={{
+                            width: `${Math.min(100, ((typeof v === "number" ? v : 0) / (timings.total || 1)) * 100)}%`
+                          }}
+                        />
+                      </div>
+                      <span className="timing-val">{typeof v === "number" ? v.toFixed(4) : "—"}s</span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            </div>
+          </ErrorBoundary>
+        )}
+      </main>
+
+      <footer className="footer">
+        <p>Contract Risk Analyzer · De La Salle University – Dasmariñas · CICS · 2026</p>
+        <p className="footer-sub">
+          Powered by Legal-BERT fine-tuned on LEDGAR · Results are informational only and do not constitute legal advice
+        </p>
+      </footer>
+    </div>
+  );
+}
+
+contract-risk-analyzer\frontend\src\main.jsx
+
+
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.jsx'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
